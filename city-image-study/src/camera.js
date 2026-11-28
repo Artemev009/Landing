@@ -3,6 +3,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {EYE,ENTRY,OVERVIEW,INITIAL_OVERVIEW,SPHERE_STAIR_BASE,SPHERE_STAIR_TOP} from './config.js';
 import {moveFoot} from './navigation.js';
 const ease=t=>t*t*t*(t*(t*6-15)+10);
+const walkProgress=t=>t<.1?5*t*t/.9:t>.9?(.9-5*(1-t)*(1-t))/.9:(t-.05)/.9;
+const walkTime=p=>p<1/18?Math.sqrt(p*.9/5):p>17/18?1-Math.sqrt((1-p)*.9/5):p*.9+.05;
 const vec=a=>new T.Vector3(...a);
 const eyes=a=>new T.Vector3(a[0],a[1]+EYE,a[2]);
 const clamp=T.MathUtils.clamp;
@@ -88,26 +90,39 @@ export class CameraController{
  }
  update(dt,input){
   if(this.queue.length){
-   const s=this.queue[0];if(s.elapsed===undefined)this.begin(s);s.elapsed+=dt;const t=clamp(s.elapsed/s.duration,0,1),u=ease(t);
+   const s=this.queue[0];if(s.elapsed===undefined)this.begin(s);
+   if(s.kind!=='walk')s.elapsed+=dt;
+   let t=clamp(s.elapsed/s.duration,0,1),u=ease(t);
    if(s.kind==='air'){
     this.camera.position.copy(s.curve.getPointAt(u));
     this.camera.quaternion.slerpQuaternions(s.q,lookQuaternion(this.camera.position,s.target),u);
     this.camera.fov=T.MathUtils.lerp(s.fromFov,s.toFov,u);this.camera.updateProjectionMatrix();
    }else if(s.kind==='walk'){
-    const progress=t<.1?5*t*t/.9:t>.9?(.9-5*(1-t)*(1-t))/.9:(t-.05)/.9;
     const sample=distance=>{
      const found=s.lengths.findIndex(length=>length>=distance);
      const index=found<0?s.lengths.length-1:Math.max(1,found);
      const start=s.lengths[index-1],end=s.lengths[index];
      return vec(s.points[index-1]).lerp(vec(s.points[index]),end>start?(distance-start)/(end-start):0);
     };
-    const distance=s.distance*progress;
-    this.foot=sample(distance).toArray();this.camera.position.set(this.foot[0],this.foot[1]+T.MathUtils.lerp(s.startEye,EYE,Math.min(1,progress*4)),this.foot[2]);
-    const ahead=eyes(sample(Math.min(s.distance,distance+.85)));
-    if(ahead.distanceToSquared(this.camera.position)>.01){
-     const target=lookQuaternion(this.camera.position,ahead);
-     this.camera.quaternion.slerp(target,1-Math.exp(-dt*10));
+    const distance=s.distance*walkProgress(t);
+    const here=sample(distance);
+    const nextT=clamp((s.elapsed+dt)/s.duration,0,1);
+    const nextStop=s.lengths.find(length=>length>distance+1e-7)??s.distance;
+    const direction=sample(Math.min(s.distance*walkProgress(nextT),nextStop)).sub(here);
+    const travel=new T.Vector3(direction.x,0,direction.z).normalize();
+    let alignment=1;
+    if(travel.lengthSq()>0){
+     const heading=lookQuaternion(new T.Vector3(),direction);
+     this.camera.quaternion.rotateTowards(heading,dt*3.2);
+     const turnedForward=new T.Vector3(0,0,-1).applyQuaternion(this.camera.quaternion).setY(0).normalize();
+     const angle=Math.acos(clamp(turnedForward.dot(travel),-1,1));
+     alignment=clamp((.4-angle)/.3,0,1);
     }
+    s.elapsed=Math.min(s.duration,s.elapsed+dt*alignment,s.duration*walkTime(nextStop/s.distance));
+    t=clamp(s.elapsed/s.duration,0,1);
+    const progress=walkProgress(t);
+    this.foot=sample(s.distance*progress).toArray();
+    this.camera.position.set(this.foot[0],this.foot[1]+T.MathUtils.lerp(s.startEye,EYE,Math.min(1,progress*4)),this.foot[2]);
    }else{
     const height=T.MathUtils.lerp(s.startEye,this.selected?.inspectEye||EYE,u);
     this.camera.position.y=this.foot[1]+height;
