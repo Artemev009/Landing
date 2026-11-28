@@ -26,17 +26,23 @@ try{
   const inside=c.mode==='firstPerson';$('#mouse-lock').hidden=!inside;$('#walk-controls').hidden=!inside;$('#overview-controls').hidden=c.mode!=='overview';
   $('#caption-title').textContent=c.selected?.title||'Пространство для исследования';
   $('#caption-kicker').textContent=c.selected?.subtitle||'Выберите витрину, чтобы войти в цифровой город';
-  $('#hint').textContent=inside?(matchMedia('(max-width:800px)').matches?'Вверх и вниз — ходьба · влево и вправо — поворот · перетаскивание — обзор':'WASD — ходьба · стрелки влево и вправо — поворот · перетаскивание — обзор'):c.mode==='overview'?'Перетаскивание — поворот города · колесо — расстояние':'Камера следует по безопасному маршруту. После прибытия можно идти самостоятельно.';
+  $('#hint').textContent=inside?(matchMedia('(max-width:800px)').matches?'Стрелки — движение · касание объекта — анимация · проведите по объекту — поворот':'WASD — ходьба · стрелки — поворот · клик по объекту — анимация · перетаскивание объекта — вращение'):c.mode==='overview'?'Нажмите на витрину, чтобы подойти · перетаскивание — поворот города':'Камера следует по безопасному маршруту. После прибытия можно идти самостоятельно.';
   for(const b of document.querySelectorAll('[data-stop]'))b.setAttribute('aria-pressed',String(b.dataset.stop===c.selected?.id));
   if(!inside&&document.pointerLockElement)document.exitPointerLock();
  }
  const controller=new CameraController(camera,canvas,nav,ui);ui(controller);
  const select=id=>{try{controller.select(EXHIBITS.find(e=>e.id===id));}catch(e){showError(e);}};
  const ray=new T.Raycaster(),pointer=new T.Vector2();
- const input=new InputManager(canvas,controller,e=>{
+ const hitAt=e=>{
   const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);
-  const hit=ray.intersectObjects(world.pickables,false)[0];if(hit)select(hit.object.userData.exhibit);
- });
+  const hits=ray.intersectObjects(world.pickables,false);
+  return hits.find(hit=>hit.object.userData.part&&hit.object.userData.exhibit===controller.selected?.id)||hits[0];
+ };
+ const input=new InputManager(canvas,controller,e=>{
+  const hit=hitAt(e);if(!hit)return;
+  if(controller.mode==='firstPerson'&&hit.object.userData.part&&hit.object.userData.exhibit===controller.selected?.id)world.activate(hit.object,elapsed);
+  else if(hit.object.userData.exhibit!==controller.selected?.id)select(hit.object.userData.exhibit);
+ },(id,dx)=>world.rotate(id,dx*.008),hitAt);
  for(const b of document.querySelectorAll('[data-stop]'))b.addEventListener('click',()=>select(b.dataset.stop));
  $('#reset').addEventListener('click',()=>{try{controller.home();}catch(e){showError(e);}});
  for(const [id,factor] of [['zoom-in',.88],['zoom-out',1.13]])$('#'+id).addEventListener('click',()=>{if(controller.mode==='overview'){const delta=camera.position.clone().sub(controller.orbit.target);delta.multiplyScalar(factor).clampLength(38,controller.orbit.maxDistance);camera.position.copy(controller.orbit.target).add(delta);}});
@@ -44,7 +50,7 @@ try{
  const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');motionPreference.addEventListener('change',e=>{controller.setReduced(e.matches);$('#reduce').checked=e.matches;});
  let low=false,quality='auto',visible=true,stopped=false,frame=0,slowFrames=0,avgFrame=16,frameCount=0,last=performance.now(),elapsed=0;
  const resize=()=>{const w=viewer.clientWidth,h=viewer.clientHeight;renderer.setSize(w,h,false);composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();controller.resize(camera.aspect);ui(controller);};
- function setQuality(value){low=value==='low';renderer.setPixelRatio(low?1:Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=!low;renderer.shadowMap.needsUpdate=true;bloom.enabled=!low;resize();}
+ function setQuality(value){low=value==='low';renderer.setPixelRatio(low?Math.min(devicePixelRatio,1.2):Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=!low;renderer.shadowMap.needsUpdate=true;bloom.enabled=!low;resize();}
  $('#quality').addEventListener('change',e=>{quality=e.target.value;setQuality(quality==='low'?'low':'high');slowFrames=0;});
  const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(viewer);resize();
  const visibilityObserver=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)last=performance.now();});visibilityObserver.observe(viewer);

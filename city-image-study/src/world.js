@@ -114,7 +114,7 @@ export function createWorld(scene,renderer){
   const plinth=new T.Mesh(geo(e.id==='wave'?2.8:2.6,.38,2.4),m.warm);plinth.position.y=.2;plinth.castShadow=true;plinth.receiveShadow=true;g.add(plinth);
   const object=new T.Group();g.add(object);
   const moving=[];
-  const part=(geometry,px,py,pz)=>{const mesh=new T.Mesh(geometry,m.white);mesh.position.set(px,py,pz);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.exhibit=e.id;object.add(mesh);pickables.push(mesh);return mesh;};
+  const part=(geometry,px,py,pz)=>{const mesh=new T.Mesh(geometry,m.white);mesh.position.set(px,py,pz);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.exhibit=e.id;mesh.userData.part=true;object.add(mesh);pickables.push(mesh);return mesh;};
   if(e.id==='tiles'){
    for(let i=0;i<2;i++)for(let j=0;j<2;j++)moving.push(part(geo(1.27,1.27,.25,.12),(i-.5)*1.42,1.5+j*1.42,0));
    box(.12,1.4,.2,x,y+1,z,m.edge);
@@ -122,7 +122,7 @@ export function createWorld(scene,renderer){
    moving.push(part(new T.SphereGeometry(1.05,48,32),0,1.53,0));
   }else if(e.id==='chart'){
    plinth.scale.set(1.65,.7,.7);
-   for(let i=0;i<4;i++){const height=.8+i*.85;const bar=part(geo(.67,height,.85,.035),(i-1.5)*1.02,.4+height/2,0);moving.push({mesh:bar,height});}
+   for(let i=0;i<4;i++){const height=.8+i*.85;const bar=part(geo(.67,height,.85,.035),(i-1.5)*1.02,.4+height/2,0);bar.userData.barIndex=i;moving.push({mesh:bar,height});}
    for(let i=0;i<5;i++)box(4.9,.018,.025,x,y+1.1+i*.8,z-d/2+.28,m.edge,.005);
    for(let i=0;i<5;i++)box(.018,3.25,.025,x-2.4+i*1.2,y+2.7,z-d/2+.28,m.edge,.005);
    for(let i=0;i<17;i++)box(.018,.025,.06,x-2.35+i*.29,y+.57,z+1.53,i%4===0?m.lime:m.edge,.003);
@@ -144,7 +144,7 @@ export function createWorld(scene,renderer){
    const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));geom.setIndex(indices);geom.computeVertexNormals();moving.push(part(geom,0,0,0));
    box(.08,1.5,.08,x,y+1.4,z,m.edge);
   }
-  animated.push({id:e.id,object,moving});
+  animated.push({id:e.id,object,moving,userYaw:0,clickedAt:-Infinity,activePart:null});
   // A proxy covers the entire showcase for easy raycast selection.
   const proxy=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({visible:false}));proxy.position.set(x,y+h/2,z);proxy.userData.exhibit=e.id;scene.add(proxy);pickables.push(proxy);
  }
@@ -201,19 +201,27 @@ export function createWorld(scene,renderer){
  for(const [mat,geometries] of batches){const merged=mergeGeometries(geometries);const mesh=new T.Mesh(merged,mat);mesh.castShadow=!mat.transparent&&mat!==m.lamp&&mat!==m.lime&&mat!==m.violet;mesh.receiveShadow=!mat.transparent;scene.add(mesh);for(const g of geometries)g.dispose();}
  for(const g of boxCache.values())g.dispose();
  const mannequin=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.19,.85,4,12),std('#ff784b',.1,.5));body.position.y=.9;mannequin.add(body);const head=new T.Mesh(new T.SphereGeometry(.13,16,12),body.material);head.position.y=1.57;mannequin.add(head);mannequin.position.set(3,0,16);mannequin.visible=new URLSearchParams(location.search).has('debug');scene.add(mannequin);
- return {pickables,mannequin,key,update(time,reduced){
+ return {pickables,mannequin,key,
+  rotate(id,delta){const exhibit=animated.find(a=>a.id===id);if(exhibit)exhibit.userYaw+=delta;},
+  activate(hit,time){
+   const exhibit=animated.find(a=>a.id===hit.userData.exhibit);
+   if(exhibit){exhibit.clickedAt=time;exhibit.activePart=hit.userData.barIndex??null;}
+  },
+  update(time,reduced){
   for(const a of animated){
+   const age=time-a.clickedAt;
+   const impulse=reduced||age<0||age>1.2?0:Math.sin(Math.PI*age/1.2);
    if(a.id==='chart')a.moving.forEach(({mesh,height},i)=>{
-    const stretch=reduced?1:.9+.1*Math.sin(time*1.3-i*.55);
+    const stretch=1+(a.activePart===i?impulse*.28:0);
     mesh.scale.y=stretch;mesh.position.y=.4+height*stretch/2;
    });
    if(a.id==='wave'){
-    a.object.rotation.y=reduced?0:Math.sin(time*.35)*.055;
-    a.moving[0].position.y=reduced?0:Math.sin(time*.8)*.11;
+    a.moving[0].position.y=reduced?0:Math.sin(time*.8)*.11+impulse*.2;
    }
-   if(a.id==='layers')a.moving.forEach((mesh,i)=>{mesh.position.y=1+i*.8+(reduced?0:Math.sin(time*.9+i*.7)*.1);});
-   if(a.id==='sphere')a.moving[0].position.y=1.53+(reduced?0:Math.sin(time*1.05)*.12);
-   if(a.id==='tiles')a.moving.forEach((mesh,i)=>{mesh.position.z=reduced?0:Math.sin(time*.85+i*.7)*.08;});
+   if(a.id==='layers')a.moving.forEach((mesh,i)=>{mesh.position.y=1+i*.8+(reduced?0:Math.sin(time*.9+i*.7)*.1+impulse*i*.12);});
+   if(a.id==='sphere')a.moving[0].position.y=1.53+(reduced?0:Math.sin(time*1.05)*.12+impulse*.24);
+   if(a.id==='tiles')a.moving.forEach((mesh,i)=>{mesh.position.z=reduced?0:Math.sin(time*.85+i*.7)*.08+impulse*.12;});
+   a.object.rotation.y=a.userYaw+(reduced?0:Math.sin(time*.35)*.025+impulse*.18);
   }
   flowTexture.offset.y=reduced?0:-time*.16;
   for(let i=0;i<16;i++){const t=reduced?i/16:loopPhase(time*.027+i/16),p=curve.getPoint(t);dummy.position.copy(p);dummy.position.y+=.09;dummy.scale.setScalar(1);dummy.rotation.set(0,0,0);dummy.updateMatrix();pulses.setMatrixAt(i,dummy.matrix);}pulses.instanceMatrix.needsUpdate=true;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CatmullRomCurve3,Vector3} from 'three';
 import {NavigationSystem,standAt,moveFoot,clearBody,stairHeight} from '../src/navigation.js';
-import {EXHIBITS,ENTRY,EYE,STAIRS,OVERVIEW} from '../src/config.js';
+import {EXHIBITS,ENTRY,EYE,STAIRS,OVERVIEW,SPHERE_STAIR_BASE,SPHERE_STAIR_TOP} from '../src/config.js';
 const nav=new NavigationSystem();
 test('all 30 directed exhibit/entry routes are walkable at every sampled point',()=>{
  const stops=[{id:'entry',view:ENTRY},...EXHIBITS];
@@ -21,6 +21,15 @@ test('manual capsule follows every route without tunnelling or falling',()=>{
    }
   }
   assert.ok(Math.hypot(...foot.map((v,i)=>v-to[i]))<.07,e.id+' manual route reaches destination');
+ }
+});
+test('the sphere entrance goes up its own staircase from every exhibit',()=>{
+ const sphere=EXHIBITS.find(e=>e.id==='sphere');
+ for(const from of [ENTRY,...EXHIBITS.filter(e=>e!==sphere).map(e=>e.view)]){
+  const route=[nav.route(from,SPHERE_STAIR_BASE),nav.route(SPHERE_STAIR_BASE,SPHERE_STAIR_TOP),nav.route(SPHERE_STAIR_TOP,sphere.view)].flatMap((part,i)=>i?part.slice(1):part);
+  assert.deepEqual(route.at(-1),sphere.view);
+  assert.ok(route.some(p=>p[1]>0&&p[1]<3.2&&p[0]>4.5&&p[0]<11.6));
+  for(let i=1;i<route.length;i++)assert.ok(nav.segmentSafe(route[i-1],route[i]));
  }
 });
 test('glass showcases and outside edges stop sustained movement',()=>{

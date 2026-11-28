@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {EYE,ENTRY,OVERVIEW,INITIAL_OVERVIEW} from './config.js';
+import {EYE,ENTRY,OVERVIEW,INITIAL_OVERVIEW,SPHERE_STAIR_BASE,SPHERE_STAIR_TOP} from './config.js';
 import {moveFoot} from './navigation.js';
 const ease=t=>t*t*t*(t*(t*6-15)+10);
 const vec=a=>new T.Vector3(...a);
@@ -27,12 +27,15 @@ export class CameraController{
   this.selected=exhibit;this.pending=null;
   if(this.reduced){this.foot=[...exhibit.view];this.inspectEye=exhibit.inspectEye;this.camera.position.set(this.foot[0],this.foot[1]+this.inspectEye,this.foot[2]);this.camera.fov=70;this.camera.lookAt(vec(exhibit.target));this.camera.updateProjectionMatrix();this.finish();return;}
   const wasOverview=this.mode==='overview';
-  const route=this.nav.route(wasOverview?ENTRY:this.foot,exhibit.view);
+  const start=wasOverview?ENTRY:this.foot;
+  const route=exhibit.id==='sphere'
+   ? [this.nav.route(start,SPHERE_STAIR_BASE),this.nav.route(SPHERE_STAIR_BASE,SPHERE_STAIR_TOP),this.nav.route(SPHERE_STAIR_TOP,exhibit.view)].flatMap((part,i)=>i?part.slice(1):part)
+   : this.nav.route(start,exhibit.view);
   if(wasOverview){
    // Aerial descent stays in the empty foreground, outside all building volumes.
-   const start=this.camera.position.clone(),gate=new T.Vector3(22,24,29),landing=eyes(ENTRY);
-   const high=new T.Vector3(start.x,Math.max(start.y,25),start.z);
-   this.queue.push({kind:'air',points:[start,high,gate,new T.Vector3(3,10,24),landing],duration:4,target:eyes(route[Math.min(1,route.length-1)]),phase:'descend',fromFov:this.camera.fov,toFov:70});
+   const startPosition=this.camera.position.clone(),gate=new T.Vector3(22,24,29),landing=eyes(ENTRY);
+   const high=new T.Vector3(startPosition.x,Math.max(startPosition.y,25),startPosition.z);
+   this.queue.push({kind:'air',points:[startPosition,high,gate,new T.Vector3(3,10,24),landing],duration:4,target:eyes(route[Math.min(1,route.length-1)]),phase:'descend',fromFov:this.camera.fov,toFov:70});
   }
   this.enqueueWalk(route,exhibit);
   this.setState('transitioning',wasOverview?'approach':'walk');
@@ -100,10 +103,10 @@ export class CameraController{
     };
     const distance=s.distance*progress;
     this.foot=sample(distance).toArray();this.camera.position.set(this.foot[0],this.foot[1]+T.MathUtils.lerp(s.startEye,EYE,Math.min(1,progress*4)),this.foot[2]);
-    const ahead=eyes(sample(Math.min(s.distance,distance+1.5)));
+    const ahead=eyes(sample(Math.min(s.distance,distance+.85)));
     if(ahead.distanceToSquared(this.camera.position)>.01){
      const target=lookQuaternion(this.camera.position,ahead);
-     this.camera.quaternion.slerp(target,1-Math.exp(-dt*4.5));
+     this.camera.quaternion.slerp(target,1-Math.exp(-dt*10));
     }
    }else{
     const height=T.MathUtils.lerp(s.startEye,this.selected?.inspectEye||EYE,u);
