@@ -14,7 +14,8 @@ export function createWorld(scene,renderer){
   violet:new T.MeshStandardMaterial({color:'#9a63ef',emissive:'#a254ff',emissiveIntensity:1.3}),
   lamp:new T.MeshBasicMaterial({color:new T.Color('#fff0d6').multiplyScalar(1.2)}),
   glass:new T.MeshPhysicalMaterial({color:'#c8c3d3',metalness:.08,roughness:.08,envMapIntensity:.25,transparent:true,opacity:.055,side:T.DoubleSide,depthWrite:false}),
-  rail:new T.MeshPhysicalMaterial({color:'#b7c0a0',metalness:.15,roughness:.14,envMapIntensity:.3,transparent:true,opacity:.12,side:T.DoubleSide,depthWrite:false})};
+  rail:new T.MeshPhysicalMaterial({color:'#b7c0a0',metalness:.15,roughness:.14,envMapIntensity:.3,transparent:true,opacity:.12,side:T.DoubleSide,depthWrite:false}),
+  stairLip:new T.MeshStandardMaterial({color:'#9486a1',metalness:.55,roughness:.3,emissive:'#422956',emissiveIntensity:.18})};
  const variants=[m.floor,...['#352d40','#292331','#3a3046'].map(c=>std(c,.48,.42))];
  // A shared subtle microfinish stops close views reading as perfectly smooth plastic.
  const grain=new Uint8Array(128*128*4);let grainSeed=19;
@@ -72,6 +73,10 @@ export function createWorld(scene,renderer){
    const x=along?s.x1+u*run:(s.x1+s.x2)/2,z=along?(s.z1+s.z2)/2:s.z1+u*run;
    box(along?step+.005:s.x2-s.x1,rise,along?s.z2-s.z1:step+.005,x,s.low+rise/2,z,m.metal,.018);
    box(along?step-.02:s.x2-s.x1-.05,.035,along?s.z2-s.z1-.05:step-.02,x,s.low+rise+.018,z,m.floor,.01);
+   const downhill=s.reverse?1:-1;
+   box(along?.055:s.x2-s.x1-.08,.024,along?s.z2-s.z1-.08:.055,
+    x+(along?downhill*(step/2-.055):0),s.low+rise+.048,
+    z+(along?0:downhill*(step/2-.055)),m.stairLip,.008);
    if(i%3===0)box(along?.018:s.x2-s.x1-.12,.023,along?s.z2-s.z1-.12:.018,x,s.low+rise-.05,z,m.violet,.004);
   }
  }
@@ -108,17 +113,21 @@ export function createWorld(scene,renderer){
   const g=new T.Group();g.position.set(x,y+.55,z);scene.add(g);
   const plinth=new T.Mesh(geo(e.id==='wave'?2.8:2.6,.38,2.4),m.warm);plinth.position.y=.2;plinth.castShadow=true;plinth.receiveShadow=true;g.add(plinth);
   const object=new T.Group();g.add(object);
+  const moving=[];
   const part=(geometry,px,py,pz)=>{const mesh=new T.Mesh(geometry,m.white);mesh.position.set(px,py,pz);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.exhibit=e.id;object.add(mesh);pickables.push(mesh);return mesh;};
   if(e.id==='tiles'){
-   for(let i=0;i<2;i++)for(let j=0;j<2;j++)part(geo(1.27,1.27,.25,.12),(i-.5)*1.42,1.5+j*1.42,0);
+   for(let i=0;i<2;i++)for(let j=0;j<2;j++)moving.push(part(geo(1.27,1.27,.25,.12),(i-.5)*1.42,1.5+j*1.42,0));
    box(.12,1.4,.2,x,y+1,z,m.edge);
   }else if(e.id==='sphere'){
-   part(new T.SphereGeometry(1.05,48,32),0,1.53,0);
+   moving.push(part(new T.SphereGeometry(1.05,48,32),0,1.53,0));
   }else if(e.id==='chart'){
    plinth.scale.set(1.65,.7,.7);
-   for(let i=0;i<4;i++){const height=.8+i*.85;part(geo(.67,height,.85,.035),(i-1.5)*1.02,.4+height/2,0);}
+   for(let i=0;i<4;i++){const height=.8+i*.85;const bar=part(geo(.67,height,.85,.035),(i-1.5)*1.02,.4+height/2,0);moving.push({mesh:bar,height});}
+   for(let i=0;i<5;i++)box(4.9,.018,.025,x,y+1.1+i*.8,z-d/2+.28,m.edge,.005);
+   for(let i=0;i<5;i++)box(.018,3.25,.025,x-2.4+i*1.2,y+2.7,z-d/2+.28,m.edge,.005);
+   for(let i=0;i<17;i++)box(.018,.025,.06,x-2.35+i*.29,y+.57,z+1.53,i%4===0?m.lime:m.edge,.003);
   }else if(e.id==='layers'){
-   for(let i=0;i<3;i++){const p=part(geo(2.65,.13,2.35,.045),0,1+i*.8,0);p.rotation.y=.12;}
+   for(let i=0;i<3;i++){const p=part(geo(2.65,.13,2.35,.045),0,1+i*.8,0);p.rotation.y=.12;moving.push(p);}
   }else{
    const n=36,verts=[],indices=[];
    for(let side=0;side<2;side++)for(let iz=0;iz<=n;iz++)for(let ix=0;ix<=n;ix++){
@@ -132,10 +141,10 @@ export function createWorld(scene,renderer){
    }
    const edge=[];for(let i=0;i<=n;i++)edge.push(i);for(let i=1;i<=n;i++)edge.push(i*(n+1)+n);for(let i=n-1;i>=0;i--)edge.push(n*(n+1)+i);for(let i=n-1;i>0;i--)edge.push(i*(n+1));
    for(let i=0;i<edge.length;i++){const a=edge[i],b=edge[(i+1)%edge.length];indices.push(a,b,a+count,b,b+count,a+count);}
-   const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));geom.setIndex(indices);geom.computeVertexNormals();part(geom,0,0,0);
+   const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));geom.setIndex(indices);geom.computeVertexNormals();moving.push(part(geom,0,0,0));
    box(.08,1.5,.08,x,y+1.4,z,m.edge);
   }
-  animated.push({id:e.id,object});
+  animated.push({id:e.id,object,moving});
   // A proxy covers the entire showcase for easy raycast selection.
   const proxy=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({visible:false}));proxy.position.set(x,y+h/2,z);proxy.userData.exhibit=e.id;scene.add(proxy);pickables.push(proxy);
  }
@@ -173,8 +182,18 @@ export function createWorld(scene,renderer){
   if(i<320){const a=i*2;ri.push(a,a+1,a+2,a+1,a+3,a+2);}
  }
  const riverGeo=new T.BufferGeometry();riverGeo.setAttribute('position',new T.Float32BufferAttribute(rv,3));riverGeo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));riverGeo.setIndex(ri);riverGeo.computeVertexNormals();
- const riverMat=m.lime.clone();riverMat.side=T.DoubleSide;const river=new T.Mesh(riverGeo,riverMat);scene.add(river);
- const pulses=new T.InstancedMesh(new T.SphereGeometry(.065,8,6),m.lamp,16);scene.add(pulses);
+ const flowPixels=new Uint8Array(64*4);
+ for(let i=0;i<64;i++){
+  const glow=Math.exp(-Math.pow((i-14)/8,2));
+  const value=Math.round(174+72*glow);
+  flowPixels.set([value,value,value,255],i*4);
+ }
+ const flowTexture=new T.DataTexture(flowPixels,1,64,T.RGBAFormat);
+ flowTexture.wrapT=T.RepeatWrapping;flowTexture.colorSpace=T.SRGBColorSpace;flowTexture.needsUpdate=true;
+ const riverMat=m.lime.clone();riverMat.color.multiplyScalar(.78);riverMat.map=flowTexture;riverMat.side=T.DoubleSide;
+ const river=new T.Mesh(riverGeo,riverMat);scene.add(river);resources.push(flowTexture);
+ const pulseMat=new T.MeshBasicMaterial({color:new T.Color('#baff27').multiplyScalar(1.4)});
+ const pulses=new T.InstancedMesh(new T.SphereGeometry(.045,8,6),pulseMat,16);scene.add(pulses);
  for(const p of [[-7,4.2,2],[7,4,8],[1,.8,15]]){const l=new T.PointLight('#c9ff19',17,6,2);l.position.set(...p);scene.add(l);}
  for(const p of [[-15,2,7],[-5,1,10],[5,2,-4]]){const l=new T.PointLight('#9639ff',50,10,2);l.position.set(...p);scene.add(l);}
  const ring=new T.Mesh(new T.TorusGeometry(26,.025,5,200),new T.MeshBasicMaterial({color:'#7c51a7'}));ring.rotation.x=Math.PI/2;ring.position.y=-1.38;scene.add(ring);
@@ -183,7 +202,20 @@ export function createWorld(scene,renderer){
  for(const g of boxCache.values())g.dispose();
  const mannequin=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.19,.85,4,12),std('#ff784b',.1,.5));body.position.y=.9;mannequin.add(body);const head=new T.Mesh(new T.SphereGeometry(.13,16,12),body.material);head.position.y=1.57;mannequin.add(head);mannequin.position.set(3,0,16);mannequin.visible=new URLSearchParams(location.search).has('debug');scene.add(mannequin);
  return {pickables,mannequin,key,update(time,reduced){
-  for(const a of animated){if(a.id==='wave')a.object.rotation.y=reduced?0:Math.sin(time*.24)*.07;}
+  for(const a of animated){
+   if(a.id==='chart')a.moving.forEach(({mesh,height},i)=>{
+    const stretch=reduced?1:.9+.1*Math.sin(time*1.3-i*.55);
+    mesh.scale.y=stretch;mesh.position.y=.4+height*stretch/2;
+   });
+   if(a.id==='wave'){
+    a.object.rotation.y=reduced?0:Math.sin(time*.35)*.055;
+    a.moving[0].position.y=reduced?0:Math.sin(time*.8)*.11;
+   }
+   if(a.id==='layers')a.moving.forEach((mesh,i)=>{mesh.position.y=1+i*.8+(reduced?0:Math.sin(time*.9+i*.7)*.1);});
+   if(a.id==='sphere')a.moving[0].position.y=1.53+(reduced?0:Math.sin(time*1.05)*.12);
+   if(a.id==='tiles')a.moving.forEach((mesh,i)=>{mesh.position.z=reduced?0:Math.sin(time*.85+i*.7)*.08;});
+  }
+  flowTexture.offset.y=reduced?0:-time*.16;
   for(let i=0;i<16;i++){const t=reduced?i/16:loopPhase(time*.027+i/16),p=curve.getPoint(t);dummy.position.copy(p);dummy.position.y+=.09;dummy.scale.setScalar(1);dummy.rotation.set(0,0,0);dummy.updateMatrix();pulses.setMatrixAt(i,dummy.matrix);}pulses.instanceMatrix.needsUpdate=true;
  },dispose(){for(const r of resources)r.dispose();}};
 }

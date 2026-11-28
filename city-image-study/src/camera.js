@@ -10,7 +10,7 @@ function lookQuaternion(position,target){return new T.Quaternion().setFromRotati
 
 export class CameraController{
  constructor(camera,canvas,navigation,onState){
-  this.camera=camera;this.nav=navigation;this.onState=onState;this.mode='overview';this.phase='overview';this.foot=[...ENTRY];this.selected=null;this.queue=[];this.pending=null;this.yaw=0;this.pitch=0;
+  this.camera=camera;this.nav=navigation;this.onState=onState;this.mode='overview';this.phase='overview';this.foot=[...ENTRY];this.selected=null;this.queue=[];this.pending=null;this.yaw=0;this.pitch=0;this.inspectEye=EYE;
   this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;this.overviewPosition=vec(INITIAL_OVERVIEW.position);this.initialOverview=true;
   this.orbit=new OrbitControls(camera,canvas);this.orbit.target.fromArray(OVERVIEW.target);this.orbit.enablePan=false;this.orbit.minDistance=38;this.orbit.maxDistance=105;this.orbit.minPolarAngle=.35;this.orbit.maxPolarAngle=1.38;this.orbit.enableDamping=true;
   this.setOverview();
@@ -25,7 +25,7 @@ export class CameraController{
    this.queue=[];this.returning=false;this.setState('firstPerson');
   }
   this.selected=exhibit;this.pending=null;
-  if(this.reduced){this.foot=[...exhibit.view];this.camera.position.copy(eyes(this.foot));this.camera.fov=70;this.camera.lookAt(vec(exhibit.target));this.camera.updateProjectionMatrix();this.finish();return;}
+  if(this.reduced){this.foot=[...exhibit.view];this.inspectEye=exhibit.inspectEye;this.camera.position.set(this.foot[0],this.foot[1]+this.inspectEye,this.foot[2]);this.camera.fov=70;this.camera.lookAt(vec(exhibit.target));this.camera.updateProjectionMatrix();this.finish();return;}
   const wasOverview=this.mode==='overview';
   const route=this.nav.route(wasOverview?ENTRY:this.foot,exhibit.view);
   if(wasOverview){
@@ -78,9 +78,9 @@ export class CameraController{
   if(segment.kind==='air'){segment.curve=new T.CatmullRomCurve3(segment.points,false,'centripetal');}
   if(segment.kind==='walk'){
    segment.lengths=[0];for(let i=1;i<segment.points.length;i++)segment.lengths.push(segment.lengths.at(-1)+vec(segment.points[i]).distanceTo(vec(segment.points[i-1])));
-   segment.distance=segment.lengths.at(-1);
+   segment.distance=segment.lengths.at(-1);segment.startEye=this.camera.position.y-this.foot[1];
   }
-  if(segment.kind==='look')segment.endQ=lookQuaternion(this.camera.position,segment.target);
+  if(segment.kind==='look')segment.startEye=this.camera.position.y-this.foot[1];
   this.phase=segment.phase;this.onState?.(this);
  }
  update(dt,input){
@@ -99,13 +99,17 @@ export class CameraController{
      return vec(s.points[index-1]).lerp(vec(s.points[index]),end>start?(distance-start)/(end-start):0);
     };
     const distance=s.distance*progress;
-    this.foot=sample(distance).toArray();this.camera.position.copy(eyes(this.foot));
+    this.foot=sample(distance).toArray();this.camera.position.set(this.foot[0],this.foot[1]+T.MathUtils.lerp(s.startEye,EYE,Math.min(1,progress*4)),this.foot[2]);
     const ahead=eyes(sample(Math.min(s.distance,distance+1.5)));
     if(ahead.distanceToSquared(this.camera.position)>.01){
      const target=lookQuaternion(this.camera.position,ahead);
      this.camera.quaternion.slerp(target,1-Math.exp(-dt*4.5));
     }
-   }else this.camera.quaternion.slerpQuaternions(s.q,s.endQ,u);
+   }else{
+    const height=T.MathUtils.lerp(s.startEye,this.selected?.inspectEye||EYE,u);
+    this.camera.position.y=this.foot[1]+height;
+    this.camera.quaternion.slerpQuaternions(s.q,lookQuaternion(this.camera.position,s.target),u);
+   }
    if(t>=1){this.queue.shift();
     // During an aerial approach defer new requests only until we reach the safe entry.
     if(s.kind==='air'&&!this.returning&&this.pending){
@@ -129,10 +133,12 @@ export class CameraController{
    this.foot=moveFoot(this.foot,dx,dz);
   }
   this.camera.position.x=this.foot[0];this.camera.position.z=this.foot[2];
-  this.camera.position.y=T.MathUtils.lerp(this.camera.position.y,this.foot[1]+EYE,1-Math.exp(-dt*18));
+  const nearExhibit=this.selected&&Math.hypot(this.foot[0]-this.selected.view[0],this.foot[2]-this.selected.view[2])<1.8;
+  this.inspectEye=T.MathUtils.lerp(this.inspectEye,nearExhibit?this.selected.inspectEye:EYE,1-Math.exp(-dt*4));
+  this.camera.position.y=T.MathUtils.lerp(this.camera.position.y,this.foot[1]+this.inspectEye,1-Math.exp(-dt*18));
   this.camera.quaternion.setFromEuler(new T.Euler(this.pitch,this.yaw,0,'YXZ'));
  }
- finish(){this.syncAngles();this.setState('firstPerson','inspect');}
+ finish(){this.inspectEye=this.selected?.inspectEye||EYE;this.syncAngles();this.setState('firstPerson','inspect');}
  syncAngles(){const e=new T.Euler().setFromQuaternion(this.camera.quaternion,'YXZ');this.yaw=e.y;this.pitch=e.x;}
  look(dx,dy){if(this.mode!=='firstPerson')return;this.yaw-=dx*.003;this.pitch=clamp(this.pitch-dy*.003,-1.35,1.35);}
  dispose(){this.orbit.dispose();}

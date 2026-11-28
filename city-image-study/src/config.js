@@ -4,11 +4,11 @@ export const RADIUS = .28;
 export const OVERVIEW = {position:[36,29,44], target:[0,4.4,1], fov:37};
 export const INITIAL_OVERVIEW = {position:[0,26,59], target:[0,5,1], fov:37};
 export const EXHIBITS = [
- {id:'tiles',title:'Четыре плитки',subtitle:'Модульная система',x:-12,z:0,floor:3.2,w:7.6,d:6.4,h:6.6,view:[-12,3.2,5.4],target:[-12,6.1,0]},
- {id:'wave',title:'Волна',subtitle:'Пластика вычислений',x:-3,z:-6,floor:11.2,w:8.5,d:7,h:7,view:[-3,11.2,-.2],target:[-3,14,-6]},
- {id:'chart',title:'Диаграмма',subtitle:'Данные в объёме',x:10,z:-6,floor:7.2,w:8,d:6.8,h:5.5,view:[10,7.2,-.8],target:[10,9.4,-6]},
- {id:'layers',title:'Три пластины',subtitle:'Архитектура слоёв',x:-7,z:11,floor:0,w:8,d:6.4,h:6.4,view:[-7,0,16],target:[-7,2.8,11]},
- {id:'sphere',title:'Сфера',subtitle:'Точка равновесия',x:12,z:6,floor:3.2,w:6.5,d:5.8,h:5.4,view:[12,3.2,11],target:[12,5.7,6]}
+ {id:'tiles',title:'Четыре плитки',subtitle:'Модульная система',x:-12,z:0,floor:3.2,w:7.6,d:6.4,h:6.6,view:[-12,3.2,5.4],target:[-12,6.1,0],inspectEye:2.05},
+ {id:'wave',title:'Волна',subtitle:'Пластика вычислений',x:-3,z:-6,floor:11.2,w:8.5,d:7,h:7,view:[-3,11.2,-.2],target:[-3,13.9,-6],inspectEye:2.7},
+ {id:'chart',title:'Диаграмма',subtitle:'Данные в объёме',x:10,z:-6,floor:7.2,w:8,d:6.8,h:5.5,view:[10,7.2,-.8],target:[10,9.7,-6],inspectEye:2.5},
+ {id:'layers',title:'Три пластины',subtitle:'Архитектура слоёв',x:-7,z:11,floor:0,w:8,d:6.4,h:6.4,view:[-7,0,16],target:[-7,2.8,11],inspectEye:2.1},
+ {id:'sphere',title:'Сфера',subtitle:'Точка равновесия',x:12,z:6,floor:3.2,w:6.5,d:5.8,h:5.4,view:[12,3.2,11],target:[12,5.7,6],inspectEye:2.1}
 ];
 export const ENTRY = [3,0,16];
 export const PORTAL = {x1:-2,x2:4.3,z1:2,z2:7.6,ceiling:2.7};
