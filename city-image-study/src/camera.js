@@ -32,7 +32,7 @@ export class CameraController{
    // Aerial descent stays in the empty foreground, outside all building volumes.
    const start=this.camera.position.clone(),gate=new T.Vector3(22,24,29),landing=eyes(ENTRY);
    const high=new T.Vector3(start.x,Math.max(start.y,25),start.z);
-   this.queue.push({kind:'air',points:[start,high,gate,new T.Vector3(3,10,24),landing],duration:4.6,target:eyes(route[Math.min(1,route.length-1)]),phase:'descend',fromFov:this.camera.fov,toFov:70});
+   this.queue.push({kind:'air',points:[start,high,gate,new T.Vector3(3,10,24),landing],duration:4,target:eyes(route[Math.min(1,route.length-1)]),phase:'descend',fromFov:this.camera.fov,toFov:70});
   }
   this.enqueueWalk(route,exhibit);
   this.setState('transitioning',wasOverview?'approach':'walk');
@@ -40,7 +40,7 @@ export class CameraController{
  enqueueWalk(route,exhibit=null){
   const points=this.smoothRoute(route);
   const distance=points.slice(1).reduce((sum,p,i)=>sum+vec(p).distanceTo(vec(points[i])),0);
-  if(distance>.025)this.queue.push({kind:'walk',points,duration:Math.max(.5,distance/3.2+.35),phase:'walk'});
+  if(distance>.025)this.queue.push({kind:'walk',points,duration:Math.max(.5,distance/3.7+.35),phase:'walk'});
   if(exhibit)this.queue.push({kind:'look',target:vec(exhibit.target),duration:1.05,phase:'arrive'});
  }
  smoothRoute(route){
@@ -68,7 +68,7 @@ export class CameraController{
   }else if(!this.reduced){
    this.enqueueWalk(this.nav.route(this.foot,ENTRY));
    this.initialOverview=false;this.overviewPosition.copy(vec(OVERVIEW.position));
-   this.queue.push({kind:'air',points:[eyes(ENTRY),new T.Vector3(3,10,24),new T.Vector3(22,24,29),this.overviewPosition.clone()],target:vec(OVERVIEW.target),fromFov:70,toFov:OVERVIEW.fov,duration:4,phase:'returning'});
+   this.queue.push({kind:'air',points:[eyes(ENTRY),new T.Vector3(3,10,24),new T.Vector3(22,24,29),this.overviewPosition.clone()],target:vec(OVERVIEW.target),fromFov:70,toFov:OVERVIEW.fov,duration:3.6,phase:'returning'});
   }
   if(this.reduced){this.queue=[];this.selected=null;this.setOverview();this.setState('overview');return;}
   this.returning=true;this.setState('returning','walk');
