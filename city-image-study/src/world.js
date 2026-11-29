@@ -174,10 +174,15 @@ export function createWorld(scene,renderer){
    }
   }
  }foliage.count=leafCount;foliage.castShadow=true;foliage.receiveShadow=true;scene.add(foliage);
- const riverPoints=[[-8,7.25,-6],[-8,7.25,-2],[-7.9,6.8,-1],[-7.9,3.8,1],[-6.5,3.27,2],[-2,3.27,3],[1,3.27,3],[3.5,3.27,2.8],[7.9,3.27,3],[8,3.27,7],[7.7,3.05,8.2],[6.8,.25,9.3],[5.5,.08,10.1],[.5,.08,11.4],[.4,.08,13.6],[1.7,.08,16.5],[1.7,-.5,17.8]];
+ // The cascade falls beyond the terrace's front edge (z=12), never through its wall.
+ const riverPoints=[[-8,7.25,-6],[-8,7.25,-2],[-7.9,6.8,-1],[-7.9,3.8,1],[-6.5,3.27,2],[-2,3.27,3],[1,3.27,3],[3.5,3.27,2.8],[7.9,3.27,3],[8,3.27,7],[8.1,3.27,9.2],[9.1,3.27,10.2],[9.1,3.27,11.5],[9.1,3.27,12.65],[9.1,2.6,12.72],[9.1,.25,12.72],[8.4,.08,13.1],[5.5,.08,15.95],[.5,.08,16.05],[.4,.08,16.3],[1.7,.08,16.5],[1.7,-.5,17.8]];
  const curve=new T.CatmullRomCurve3(riverPoints.map(p=>new T.Vector3(...p)),false,'centripetal');
  const rv=[],ri=[],uv=[];for(let i=0;i<=320;i++){
-  const p=curve.getPoint(i/320),t=curve.getTangent(i/320),side=new T.Vector3(t.z,0,-t.x).normalize().multiplyScalar(.48);
+  const p=curve.getPoint(i/320),t=curve.getTangent(i/320);
+  // Preserve the ribbon's width through vertical drops instead of pinching it to zero.
+  const side=new T.Vector3(t.z,0,-t.x).normalize();
+  if(side.lengthSq()<.001)side.set(1,0,0);
+  side.multiplyScalar(.48);
   for(const sign of [-1,1]){rv.push(p.x+side.x*sign,p.y+.04,p.z+side.z*sign);uv.push((sign+1)/2,i/20);}
   if(i<320){const a=i*2;ri.push(a,a+1,a+2,a+1,a+3,a+2);}
  }

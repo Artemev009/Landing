@@ -1,7 +1,6 @@
 import * as T from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
-import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {createWorld} from './world.js';
 import {NavigationSystem,standAt} from './navigation.js';
@@ -19,7 +18,7 @@ try{
  const world=createWorld(scene,renderer),nav=new NavigationSystem();
  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:2});
  const composer=new EffectComposer(renderer,target);composer.addPass(new RenderPass(scene,camera));
- const bloom=new UnrealBloomPass(new T.Vector2(800,600),.24,.45,1.3);composer.addPass(bloom);composer.addPass(new OutputPass());
+ composer.addPass(new OutputPass());
  const phaseNames={overview:'Общий вид',approach:'Входим в город',descend:'Спускаемся в город',walk:'Прогулка',stairs:'Лестница',arrive:'Осмотр витрины',inspect:'Внутри города',returning:'Возвращаемся к общему виду'};
  function ui(c){
   $('#view-label').textContent=phaseNames[c.phase]||'Прогулка';viewer.dataset.mode=c.mode;
@@ -50,7 +49,7 @@ try{
  const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');motionPreference.addEventListener('change',e=>{controller.setReduced(e.matches);$('#reduce').checked=e.matches;});
  let low=false,quality='auto',visible=true,stopped=false,frame=0,slowFrames=0,avgFrame=16,frameCount=0,last=performance.now(),elapsed=0;
  const resize=()=>{const w=viewer.clientWidth,h=viewer.clientHeight;renderer.setSize(w,h,false);composer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();controller.resize(camera.aspect);ui(controller);};
- function setQuality(value){low=value==='low';renderer.setPixelRatio(low?Math.min(devicePixelRatio,1.2):Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=!low;renderer.shadowMap.needsUpdate=true;bloom.enabled=!low;resize();}
+ function setQuality(value){low=value==='low';renderer.setPixelRatio(low?Math.min(devicePixelRatio,1.2):Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=!low;renderer.shadowMap.needsUpdate=true;resize();}
  $('#quality').addEventListener('change',e=>{quality=e.target.value;setQuality(quality==='low'?'low':'high');slowFrames=0;});
  const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(viewer);resize();
  const visibilityObserver=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)last=performance.now();});visibilityObserver.observe(viewer);
