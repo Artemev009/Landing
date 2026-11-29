@@ -174,15 +174,17 @@ export function createWorld(scene,renderer){
    }
   }
  }foliage.count=leafCount;foliage.castShadow=true;foliage.receiveShadow=true;scene.add(foliage);
- // The cascade falls beyond the terrace's front edge (z=12), never through its wall.
- const riverPoints=[[-8,7.25,-6],[-8,7.25,-2],[-7.9,6.8,-1],[-7.9,3.8,1],[-6.5,3.27,2],[-2,3.27,3],[1,3.27,3],[3.5,3.27,2.8],[7.9,3.27,3],[8,3.27,7],[8.1,3.27,9.2],[9.1,3.27,10.2],[9.1,3.27,11.5],[9.1,3.27,12.65],[9.1,2.6,12.72],[9.1,.25,12.72],[8.4,.08,13.1],[5.5,.08,15.95],[.5,.08,16.05],[.4,.08,16.3],[1.7,.08,16.5],[1.7,-.5,17.8]];
+ // The cascade hugs the exterior face of the terrace (front edge z=12).
+ const riverPoints=[[-8,7.25,-6],[-8,7.25,-2],[-7.9,6.8,-1],[-7.9,3.8,1],[-6.5,3.27,2],[-2,3.27,3],[1,3.27,3],[3.5,3.27,2.8],[7.9,3.27,3],[8,3.27,7],[8.1,3.27,9.2],[9.1,3.27,10.2],[9.1,3.27,11.5],[9.1,3.27,12.1],[9.1,2.9,12.15],[9.1,.25,12.15],[8.4,.08,13.1],[5.5,.08,15.95],[.5,.08,16.05],[.4,.08,16.3],[1.7,.08,16.5],[1.7,-.5,17.8]];
  const curve=new T.CatmullRomCurve3(riverPoints.map(p=>new T.Vector3(...p)),false,'centripetal');
  const rv=[],ri=[],uv=[];for(let i=0;i<=320;i++){
   const p=curve.getPoint(i/320),t=curve.getTangent(i/320);
   // Preserve the ribbon's width through vertical drops instead of pinching it to zero.
   const side=new T.Vector3(t.z,0,-t.x).normalize();
   if(side.lengthSq()<.001)side.set(1,0,0);
-  side.multiplyScalar(.48);
+  const cascade=p.x>8.6&&p.z>12&&p.y<3.2;
+  const fall=T.MathUtils.clamp((3.2-p.y)/.8,0,1);
+  side.multiplyScalar(cascade ? .48-.22*fall : .48);
   for(const sign of [-1,1]){rv.push(p.x+side.x*sign,p.y+.04,p.z+side.z*sign);uv.push((sign+1)/2,i/20);}
   if(i<320){const a=i*2;ri.push(a,a+1,a+2,a+1,a+3,a+2);}
  }
@@ -197,6 +199,8 @@ export function createWorld(scene,renderer){
  flowTexture.wrapT=T.RepeatWrapping;flowTexture.colorSpace=T.SRGBColorSpace;flowTexture.needsUpdate=true;
  const riverMat=m.lime.clone();riverMat.color.multiplyScalar(.78);riverMat.map=flowTexture;riverMat.side=T.DoubleSide;
  const river=new T.Mesh(riverGeo,riverMat);scene.add(river);resources.push(flowTexture);
+ // Slim rails give the wall-mounted drop a clear physical edge.
+ for(const x of [8.8,9.4])box(.045,2.9,.045,x,1.7,12.14,m.edge,.008);
  const pulseMat=new T.MeshBasicMaterial({color:new T.Color('#baff27').multiplyScalar(1.4)});
  const pulses=new T.InstancedMesh(new T.SphereGeometry(.045,8,6),pulseMat,16);scene.add(pulses);
  for(const p of [[-7,4.2,2],[7,4,8],[1,.8,15]]){const l=new T.PointLight('#c9ff19',17,6,2);l.position.set(...p);scene.add(l);}
