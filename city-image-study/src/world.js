@@ -187,16 +187,20 @@ export function createWorld(scene,renderer){
  const flowTexture=new T.DataTexture(flowPixels,1,64,T.RGBAFormat);
  flowTexture.wrapT=T.RepeatWrapping;flowTexture.colorSpace=T.SRGBColorSpace;flowTexture.needsUpdate=true;
  const riverMat=m.lime.clone();riverMat.color.multiplyScalar(.78);riverMat.map=flowTexture;riverMat.side=T.DoubleSide;
- for(const [points,segments,width] of [[UPPER_FLOW,240,p=>p.x<-6.8&&p.y>3.3&&p.y<7.2?.35:.48],[GROUND_FLOW,100,()=>.38]]){
+ for(const [points,segments,width] of [[UPPER_FLOW,240,p=>{
+  if(p.x>8.6&&p.z>10.9)return .48-.36*T.MathUtils.smoothstep(p.z,10.9,12.03);
+  return p.x<-6.8&&p.y>3.3&&p.y<7.2?.35:.48;
+ }],[GROUND_FLOW,100,()=>.38]]){
   const {curve,geometry}=createFlowRibbon(points,segments,width);
   flowCurves.push(curve);scene.add(new T.Mesh(geometry,riverMat));resources.push(geometry);
  }
  // A flush illuminated channel replaces the broad free-hanging waterfall.
- box(.76,3.22,.05,9.1,1.61,12.045,m.edge,.01);
- const chute=new T.Mesh(new T.PlaneGeometry(.58,3.12),riverMat);
- chute.position.set(9.1,1.64,12.081);scene.add(chute);resources.push(chute.geometry);
- for(const x of [8.78,9.42])box(.045,3.2,.055,x,1.61,12.1,m.edge,.008);
- box(.7,.04,.16,9.1,3.25,12.045,m.edge,.008);
+ box(.4,3.22,.05,9.1,1.61,12.045,m.edge,.01);
+ const chuteMat=riverMat.clone();chuteMat.color.multiplyScalar(.45);
+ const chute=new T.Mesh(new T.PlaneGeometry(.22,3.12),chuteMat);
+ chute.position.set(9.1,1.64,12.081);scene.add(chute);resources.push(chute.geometry,chuteMat);
+ for(const x of [8.9,9.3])box(.028,3.2,.055,x,1.61,12.1,m.edge,.008);
+ box(.38,.04,.16,9.1,3.25,12.045,m.edge,.008);
  // The stream reappears from a recessed outlet beyond the staircase.
  box(.9,.18,.1,9.1,.12,16.14,m.edge,.008);
  box(.9,.08,.08,2.35,.1,17.39,m.edge,.008);
