@@ -4,7 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {EXHIBITS,DECKS,STAIRS,PLANTERS,RAILS,PORTAL} from './config.js';
 import {loopPhase} from './time.js';
-import {createFlowRibbon} from './flow.js';
+import {createFlowRibbon,UPPER_FLOW,GROUND_FLOW} from './flow.js';
 
 export function createWorld(scene,renderer){
  const batches=new Map(),animated=[],pickables=[],resources=[];
@@ -175,13 +175,9 @@ export function createWorld(scene,renderer){
    }
   }
  }foliage.count=leafCount;foliage.castShadow=true;foliage.receiveShadow=true;scene.add(foliage);
- // The cascade hugs the exterior face of the terrace (front edge z=12).
- const riverPoints=[[-8,7.25,-6],[-8,7.25,-2],[-7.9,6.8,-1],[-7.9,3.8,1],[-6.5,3.27,2],[-2,3.27,3],[1,3.27,3],[3.5,3.27,2.8],[7.9,3.27,3],[8,3.27,7],[8.1,3.27,9.2],[9.1,3.27,10.2],[9.1,3.27,11.5],[9.1,3.27,12.1],[9.1,2.9,12.15],[9.1,.25,12.15],[8.4,.08,13.1],[5.5,.08,15.95],[.5,.08,16.05],[.4,.08,16.3],[1.7,.08,16.5],[1.7,-.5,17.8]];
- const {curve,geometry:riverGeo}=createFlowRibbon(riverPoints,320,p=>{
-  if(p.x>8.6&&p.z>12&&p.y<3.2)return .48-.22*T.MathUtils.clamp((3.2-p.y)/.8,0,1);
-  if(p.x<-6.8&&p.y>3.3&&p.y<7.2)return .35;
-  return .48;
- });
+ // The exposed stream is split where it enters a wall channel and passes below stairs.
+ // No bright surface is drawn through solid decks, steps, or the front planter.
+ const flowCurves=[];
  const flowPixels=new Uint8Array(64*4);
  for(let i=0;i<64;i++){
   const glow=Math.exp(-Math.pow((i-14)/8,2));
@@ -191,9 +187,20 @@ export function createWorld(scene,renderer){
  const flowTexture=new T.DataTexture(flowPixels,1,64,T.RGBAFormat);
  flowTexture.wrapT=T.RepeatWrapping;flowTexture.colorSpace=T.SRGBColorSpace;flowTexture.needsUpdate=true;
  const riverMat=m.lime.clone();riverMat.color.multiplyScalar(.78);riverMat.map=flowTexture;riverMat.side=T.DoubleSide;
- const river=new T.Mesh(riverGeo,riverMat);scene.add(river);resources.push(flowTexture);
- // Slim rails give the wall-mounted drop a clear physical edge.
- for(const x of [8.8,9.4])box(.045,2.9,.045,x,1.7,12.14,m.edge,.008);
+ for(const [points,segments,width] of [[UPPER_FLOW,240,p=>p.x<-6.8&&p.y>3.3&&p.y<7.2?.35:.48],[GROUND_FLOW,100,()=>.38]]){
+  const {curve,geometry}=createFlowRibbon(points,segments,width);
+  flowCurves.push(curve);scene.add(new T.Mesh(geometry,riverMat));resources.push(geometry);
+ }
+ // A flush illuminated channel replaces the broad free-hanging waterfall.
+ box(.76,3.22,.05,9.1,1.61,12.045,m.edge,.01);
+ const chute=new T.Mesh(new T.PlaneGeometry(.58,3.12),riverMat);
+ chute.position.set(9.1,1.64,12.081);scene.add(chute);resources.push(chute.geometry);
+ for(const x of [8.78,9.42])box(.045,3.2,.055,x,1.61,12.1,m.edge,.008);
+ box(.7,.04,.16,9.1,3.25,12.045,m.edge,.008);
+ // The stream reappears from a recessed outlet beyond the staircase.
+ box(.9,.18,.1,9.1,.12,16.14,m.edge,.008);
+ box(.9,.08,.08,2.35,.1,17.39,m.edge,.008);
+ resources.push(flowTexture);
  const pulseMat=new T.MeshBasicMaterial({color:new T.Color('#baff27').multiplyScalar(1.4)});
  const pulses=new T.InstancedMesh(new T.SphereGeometry(.045,8,6),pulseMat,16);scene.add(pulses);
  for(const p of [[-7,4.2,2],[7,4,8],[1,.8,15]]){const l=new T.PointLight('#c9ff19',17,6,2);l.position.set(...p);scene.add(l);}
@@ -226,6 +233,6 @@ export function createWorld(scene,renderer){
    a.object.rotation.y=a.userYaw+(reduced?0:Math.sin(time*.35)*.025+impulse*.18);
   }
   flowTexture.offset.y=reduced?0:-time*.16;
-  for(let i=0;i<16;i++){const t=reduced?i/16:loopPhase(time*.027+i/16),p=curve.getPoint(t);dummy.position.copy(p);dummy.position.y+=.09;dummy.scale.setScalar(1);dummy.rotation.set(0,0,0);dummy.updateMatrix();pulses.setMatrixAt(i,dummy.matrix);}pulses.instanceMatrix.needsUpdate=true;
+  for(let i=0;i<16;i++){const t=reduced?i/16:loopPhase(time*.027+i/16),curve=flowCurves[i<12?0:1],u=i<12?t:t*1.6%1,p=curve.getPoint(u);dummy.position.copy(p);dummy.position.y+=.09;dummy.scale.setScalar(1);dummy.rotation.set(0,0,0);dummy.updateMatrix();pulses.setMatrixAt(i,dummy.matrix);}pulses.instanceMatrix.needsUpdate=true;
  },dispose(){for(const r of resources)r.dispose();}};
 }

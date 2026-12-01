@@ -1,5 +1,8 @@
 import * as T from 'three';
 
+export const UPPER_FLOW=[[-8,7.25,-6],[-8,7.25,-2],[-7.9,6.8,-1],[-7.9,3.8,1],[-6.5,3.27,2],[-2,3.27,3],[1,3.27,3],[3.5,3.27,2.8],[7.9,3.27,3],[8,3.27,7],[8.1,3.27,9.2],[9.1,3.27,10.2],[9.1,3.27,11.5],[9.1,3.27,12.03]];
+export const GROUND_FLOW=[[9.1,.08,16.2],[8.4,.08,16.45],[6.5,.08,16.5],[4.2,.08,16.5],[2.5,.08,16.55],[2.35,.08,17.35]];
+
 export function createFlowRibbon(points,segments=320,widthAt=()=>.48){
  const curve=new T.CatmullRomCurve3(points.map(point=>new T.Vector3(...point)),false,'centripetal');
  const positions=[],indices=[],uv=[];
