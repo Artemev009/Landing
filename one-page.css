@@ -137,3 +137,4 @@ html:has(dialog[open]){overflow:hidden}
 .site-header .brand,.site-header nav a{white-space:nowrap}
 @media(max-width:480px){.site-header{flex-wrap:wrap;gap:8px}.site-header nav a{font-size:10px;letter-spacing:0}.site-header .brand{font-size:11px}}
 .launch:focus-visible{outline-offset:-5px}
+#works .booking-widget{animation:none}
