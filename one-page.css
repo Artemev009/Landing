@@ -1,0 +1,139 @@
+/* Shared navigation and spacing for the integrated landing page. */
+.site-header {
+  position: fixed;
+  z-index: 110;
+  padding-block: 18px;
+  background: rgba(10, 10, 10, .88);
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+  backdrop-filter: blur(16px);
+  mix-blend-mode: normal;
+}
+
+#interactive-lab,
+#works,
+#about {
+  scroll-margin-top: 72px;
+}
+
+.works-page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-top: 12px;
+}
+
+#works .hero {
+  padding-top: 104px;
+}
+
+#works .works-footer {
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+.about-page {
+  overflow: clip;
+  padding-top: 74px;
+  padding-bottom: 72px;
+}
+
+.about-orbit {
+  position: absolute;
+}
+
+.about-section-title {
+  margin: 12px 0 24px;
+  font: 700 clamp(2.8rem, 6vw, 6rem)/.95 "Unbounded", sans-serif;
+  letter-spacing: -.075em;
+  text-transform: uppercase;
+}
+
+.about-section-title span {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--paper);
+}
+
+@media (max-width: 760px) {
+  .site-header {
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .site-header nav {
+    display: flex;
+    gap: 12px;
+    font-size: .62rem;
+    letter-spacing: .04em;
+  }
+
+  .site-header nav a,
+  .site-header nav a:first-child { display: inline-block; }
+
+  #works .hero { padding-top: 96px; }
+  .about-page { padding-top: 66px; }
+  .about-section-title span { display: block; }
+}
+
+@media (max-width: 560px) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    gap: 24px;
+  }
+
+  .home-hero .hero-intro {
+    grid-column: 1;
+    grid-row: 1;
+    max-width: none;
+  }
+
+  .home-hero .hero-intro h1 {
+    font-size: clamp(2rem, 8vw, 3rem);
+  }
+
+  .home-hero .portrait-card {
+    grid-column: 1;
+    grid-row: 2;
+    width: min(85%, 300px);
+    max-height: 330px;
+  }
+
+  .home-hero .availability {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .home-hero .scroll-note {
+    grid-column: 1;
+    grid-row: 4;
+  }
+}
+
+@media (max-width: 400px) {
+  .site-header { padding-inline: 12px; }
+  .brand { font-size: .84rem; }
+  .site-header nav { gap: 8px; font-size: .54rem; }
+  .about-section-title span { font-size: .72em; white-space: nowrap; }
+}
+
+.launch{position:absolute;inset:0;display:block;z-index:3;background:#101016}
+.concept-media .launch img{width:100%;height:100%;object-fit:cover}
+.launch span,#viewer button{background:#d4ff58;color:#101010;padding:13px 18px;font:700 14px Manrope,sans-serif;border:0;border-radius:28px;cursor:pointer}
+.launch span{position:absolute;bottom:6%;left:5%}
+#viewer{margin:0;padding:0;border:none;width:100%;height:100%;max-width:none;max-height:none;background:#090810}
+#viewer button{margin:6px 12px}
+#viewer iframe{display:block;width:100%;height:calc(100% - 58px);border:0}
+html:has(dialog[open]){overflow:hidden}
+.story{position:relative;max-width:980px;margin:auto;padding:6vw 6vw 8vw;font:500 clamp(17px,1.55vw,24px)/1.55 Manrope,sans-serif;color:#eee}
+.story p{margin:1.3em 0}
+.story h2,.story h1{font:600 clamp(23px,3.8vw,60px)/1.15 Unbounded,sans-serif;letter-spacing:-.04em;margin-top:1em}
+.story a{color:#d4ff58;text-decoration:underline}
+#contact{border-top:1px solid #555;padding-block:100px}
+#works .single{display:block;max-width:760px;margin:auto;padding:20px}
+[id^=work-]{scroll-margin-top:85px}
+:focus-visible{outline:3px solid #bdff31;outline-offset:3px}
+@media(max-width:750px){.site-header .brand{font-size:12px;letter-spacing:-.04em}.site-header nav{font-size:11px;gap:9px}.site-header nav a{display:block!important}.site-header{padding-inline:10px}.concept-media{min-height:250px!important}}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1!important;transform:none!important}}
+.site-header .brand,.site-header nav a{white-space:nowrap}
+@media(max-width:480px){.site-header{flex-wrap:wrap;gap:8px}.site-header nav a{font-size:10px;letter-spacing:0}.site-header .brand{font-size:11px}}
+.launch:focus-visible{outline-offset:-5px}

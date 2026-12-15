@@ -19,6 +19,7 @@ function showSlide(index, moveFocus = false) {
   if (moveFocus) tabs[active].focus();
 }
 
+
 function stopRotation() {
   if (rotation) window.clearInterval(rotation);
   rotation = undefined;
@@ -43,5 +44,4 @@ if (!reducedMotion.matches) {
   slider.addEventListener('focusin', stopRotation, { once: true });
   slider.addEventListener('pointerenter', stopRotation, { once: true });
 }
-
 })();

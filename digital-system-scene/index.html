@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цифровая система</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./dist/scene.js"></script>
+</head>
+<body>
+<main class="scene" aria-labelledby="title">
+  <header>
+    <h1 id="title"><i></i>ASTRA <span>Цифровая система</span></h1>
+    <button data-view="overview" aria-pressed="true">Общий вид</button>
+  </header>
+  <div class="stage">
+    <canvas tabindex="0" aria-label="Трёхмерная модель. Стрелки поворачивают камеру, плюс и минус приближают и отдаляют, Home возвращает общий вид."></canvas>
+    <p id="error" role="alert" hidden>Для просмотра модели требуется WebGL 2.</p>
+    <button id="follow" aria-pressed="false">Автокамера</button><div class="zoom" aria-label="Масштаб">
+      <button data-zoom="in" aria-label="Приблизить">+</button>
+      <button data-zoom="out" aria-label="Отдалить">−</button>
+    </div>
+  </div>
+  <footer>
+    <nav aria-label="Слои">
+      <button data-view="analytics" aria-pressed="false">Аналитика</button>
+      <button data-view="core" aria-pressed="false">Ядро</button>
+      <button data-view="actions" aria-pressed="false">Действия</button>
+    </nav>
+    <section class="console" aria-label="Управление системой">
+      <div class="readout"><h2 id="module">Система</h2><p id="detail">Выберите сценарий и проследите путь сигнала.</p></div>
+      <div class="settings">
+        <label>Сценарий<select id="scenario"><option value="stream">Анализ потока</option><option value="anomaly">Поиск аномалий</option></select></label>
+        <label>Скорость <output id="rate-value" for="rate">1×</output><input id="rate" type="range" min="0.5" max="2" step="0.25" value="1"></label>
+      </div>
+      <div class="transport"><button id="run">Запустить</button><button id="stop" disabled title="Стоп" aria-label="Стоп">Ⅱ</button><button id="reset" title="Сброс" aria-label="Сброс">↺</button></div>
+      <p class="status" role="status"><span id="status">Готова к запуску</span><strong id="result">—</strong></p>
+    </section>
+  </footer>
+</main>
+</body>
+</html>
+
+

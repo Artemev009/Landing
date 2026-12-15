@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090810"><title>Дом, который можно исследовать — 3D-сцена</title><script>if(new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('embed-mode')</script><link rel="stylesheet" href="style.css"><script src="dist/house.js" defer></script></head>
+<body><main>
+ <header><div><p class="eyebrow">HOUSE STUDY · ИНТЕРАКТИВНАЯ СЦЕНА</p><h1>Дом, который можно исследовать</h1></div><p class="intro">Три уровня · свободная прогулка от первого лица</p></header>
+ <section class="viewer" id="viewer" aria-label="Интерактивная 3D-сцена дома">
+  <canvas id="world" tabindex="0" aria-label="Трёхмерный дом. Выберите комнату или войдите внутрь. WASD — ходьба, перетаскивание — обзор."></canvas>
+  <div class="top-bar"><span id="view-label">Загрузка сцены…</span><div class="actions"><button id="mouse-lock" hidden>Обзор мышью</button><button id="reset">Общий вид</button></div></div>
+  <div class="caption"><p id="caption-kicker">Современный дом · разрез для обзора</p><h2 id="caption-title">Кликните, чтобы войти</h2></div>
+  <div class="walk-controls" id="walk-controls" hidden aria-label="Движение по дому"><button data-move="forward" aria-label="Идти вперёд">↑</button><div><button data-move="left" aria-label="Повернуть влево">←</button><button data-move="back" aria-label="Идти назад">↓</button><button data-move="right" aria-label="Повернуть вправо">→</button></div></div>
+  <div class="overview-controls" id="overview-controls"><button id="zoom-out" aria-label="Отдалить общий вид">−</button><button id="zoom-in" aria-label="Приблизить общий вид">+</button></div>
+  <p class="error" id="error" hidden></p><div class="loading" id="loading">Собираем дом<span></span></div>
+ </section>
+ <nav class="stops" aria-label="Комнаты и этажи">
+  <button data-stop="entry" aria-pressed="false"><span class="icon">↗</span><span>Войти в дом</span></button>
+  <button data-stop="kitchen" aria-pressed="false"><span class="icon">⌂</span><span>Кухня и столовая</span></button>
+  <button data-stop="living" aria-pressed="false"><span class="icon">▱</span><span>Гостиная</span></button>
+  <button data-stop="upper" aria-pressed="false"><span class="icon">↑</span><span>Этаж 2</span></button>
+  <button data-stop="attic" aria-pressed="false"><span class="icon">⌃</span><span>Этаж 3 · мансарда</span></button>
+  <button data-stop="lower" aria-pressed="false"><span class="icon">↓</span><span>Этаж 1</span></button>
+ </nav>
+ <footer><p id="hint" role="status">Перетаскивание — поворот · клик по дому — войти</p><div class="settings"><label>Графика <select id="quality"><option value="auto">Авто</option><option value="high" selected>Высокая</option><option value="low">Лёгкая</option></select></label><label><input id="reduce" type="checkbox"> Без пролётов</label></div></footer>
+ <output id="telemetry" hidden></output>
+</main><noscript>Для интерактивного дома нужен JavaScript и WebGL 2.</noscript></body></html>
